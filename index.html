@@ -368,11 +368,19 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
 });
 
 async function carregar(aviso){
+  S.carregadoEm=Date.now();
   try{const r=await run('listar');S.itens=r.itens.filter(i=>!i.inativo);S.inativos=r.itens.filter(i=>i.inativo);S.clientes=r.clientes||[];render();if(!$('vCli').hidden)renderCli();if(aviso)toast('Fila atualizada')}
   catch(e){if(S.token)$('lista').innerHTML='<div class="vazio"><strong>Não foi possível carregar</strong>'+esc(msg(e))+'</div>'}
 }
 $('btnAtualizar').onclick=()=>carregar(true);
-setInterval(()=>{if(!$('app').hidden&&!$('vFila').hidden&&!document.querySelector('#lista input:focus,#lista textarea:focus'))carregar(false)},120000);
+/* Atualiza a fila a cada 2 min só enquanto ela está na tela: aba do navegador aberta e, dentro do Saint Center, o sistema visível.
+   Antes baixava a fila inteira mesmo escondida, o que deixava o Saint Center todo lento. */
+function filaNaTela(){
+  if(document.visibilityState!=='visible')return false;
+  try{if(window.frameElement&&window.frameElement.hidden)return false}catch(_){}
+  return !$('app').hidden&&!$('vFila').hidden&&!document.querySelector('#lista input:focus,#lista textarea:focus');
+}
+setInterval(()=>{if(S.token&&filaNaTela()&&Date.now()-(S.carregadoEm||0)>=120000)carregar(false)},15000);
 try{S.ord=localStorage.getItem('sg-ord')||'old';$('ord').value=S.ord}catch(_){}
 $('q').oninput=e=>{S.q=e.target.value;S.pag=60;render()};
 $('ord').onchange=e=>{S.ord=e.target.value;try{localStorage.setItem('sg-ord',S.ord)}catch(_){};render()};
